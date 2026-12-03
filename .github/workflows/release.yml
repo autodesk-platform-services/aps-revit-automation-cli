@@ -50,8 +50,46 @@ jobs:
           name: revit-${{ matrix.rid }}
           path: ./revit-${{ matrix.rid }}-${{ github.ref_name }}.zip
 
+  build-macos:
+    strategy:
+      matrix:
+        rid: [osx-arm64, osx-x64]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Extract version from tag
+        id: version
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish
+        run: >-
+          dotnet publish src/RevitCli/RevitCli.csproj
+          -c Release
+          -r ${{ matrix.rid }}
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:EnableCompressionInSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:DebugType=embedded
+          -p:Version=${{ steps.version.outputs.version }}
+          -o ./publish/${{ matrix.rid }}
+
+      # tar.gz preserves the executable bit, which ZIP does not.
+      - name: Create tarball
+        run: tar -C ./publish/${{ matrix.rid }} -czf ./revit-${{ matrix.rid }}-${{ github.ref_name }}.tar.gz .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revit-${{ matrix.rid }}
+          path: ./revit-${{ matrix.rid }}-${{ github.ref_name }}.tar.gz
+
   release:
-    needs: build
+    needs: [build, build-macos]
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -65,7 +103,9 @@ jobs:
         with:
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
-          files: ./artifacts/*.zip
+          files: |
+            ./artifacts/*.zip
+            ./artifacts/*.tar.gz
 
       - uses: actions/checkout@v4
 

@@ -106,7 +106,24 @@ public class TokenStore
 
         var json = JsonSerializer.Serialize(token, new JsonSerializerOptions { WriteIndented = true });
         var tempPath = TokensPath + ".tmp";
-        await File.WriteAllTextAsync(tempPath, json);
+
+        // On macOS/Linux, create the file owner-only (0600) since it holds secrets.
+        if (!OperatingSystem.IsWindows())
+        {
+            if (File.Exists(tempPath)) File.Delete(tempPath);
+            using var fs = new FileStream(tempPath, new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.Write,
+                UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite
+            });
+            await fs.WriteAsync(Encoding.UTF8.GetBytes(json));
+        }
+        else
+        {
+            await File.WriteAllTextAsync(tempPath, json);
+        }
+
         File.Move(tempPath, TokensPath, overwrite: true);
     }
 

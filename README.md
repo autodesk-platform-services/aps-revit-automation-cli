@@ -206,12 +206,32 @@ Download the latest ZIP for your architecture from [GitHub Releases](https://git
 
 - `revit-win-x64-v*.zip` — Windows x64
 - `revit-win-arm64-v*.zip` — Windows ARM64
+- `revit-osx-arm64-v*.tar.gz` — macOS Apple silicon
+- `revit-osx-x64-v*.tar.gz` — macOS Intel
 
-Extract the ZIP and add the folder to your `PATH`.
+On Windows, extract the ZIP and add the folder to your `PATH`.
+
+#### macOS
+
+Either use the dotnet tool (Option A), or install the self-contained binary with the install script:
+
+```bash
+./scripts/install-macos.sh          # latest release, installs to ~/.local/bin
+./scripts/install-macos.sh v0.2.1   # specific release
+```
+
+To install manually, extract the tarball and clear the Gatekeeper quarantine flag (the binary isn't notarized):
+
+```bash
+tar -xzf revit-osx-arm64-v*.tar.gz -C ~/.local/bin
+xattr -d com.apple.quarantine ~/.local/bin/revit
+```
+
+Make sure `~/.local/bin` is on your `PATH`.
 
 ### Known Limitations
 
-This tool only supports Windows (win-x64 and win-arm64). Linux and macOS are not supported.
+Windows (win-x64, win-arm64) and macOS (osx-arm64, osx-x64) are supported. Linux is not tested.
 
 ## Troubleshooting
 
